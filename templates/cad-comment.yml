@@ -1,0 +1,34 @@
+# Copy to .github/workflows/cad-comment.yml.
+# Pin the same commit as the comparison workflow.
+# Put a user token only in an environment that the default branch can enter.
+name: CAD review comment
+
+on:
+  workflow_run:
+    workflows: [CAD comparison]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Publish comparison
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id
+    environment: cad-diff
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: peteoxenham/cad-ci/publish@PIN
+        with:
+          repository: OWNER/NAME
+          workflow: .github/workflows/cad-review.yml
+          title: CAD
+          private: "true"
+          token: ${{ secrets.CAD_DIFF_ATTACHMENT_TOKEN }}

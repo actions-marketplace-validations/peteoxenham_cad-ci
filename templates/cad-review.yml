@@ -1,0 +1,22 @@
+# Copy to .github/workflows/cad-review.yml and set path to the bundle directory.
+name: CAD comparison
+
+on:
+  pull_request:
+    paths: ["REPLACE/WITH/cad/**"]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  diff:
+    name: Compare named solids
+    if: github.event.pull_request.head.repo.id == github.event.repository.id
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: peteoxenham/cad-ci@PIN
+        with:
+          path: REPLACE/WITH/cad
+          title: CAD

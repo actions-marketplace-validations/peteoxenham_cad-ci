@@ -1,0 +1,35 @@
+name: Publish CAD review
+description: Post one validated CAD review from a workflow_run on the default branch.
+inputs:
+  repository:
+    description: owner/name that must match the workflow repository
+    required: true
+  workflow:
+    description: Path of the comparison workflow, for example .github/workflows/cad-review.yml
+    required: true
+  title:
+    description: Comment heading. This trusted job sets it. The artifact cannot.
+    required: false
+    default: CAD
+  private:
+    description: Require a private repository and an anonymous 404 before uploading geometry.
+    required: false
+    default: "true"
+  token:
+    description: User token that can attach images. Leave empty to post the text and a run link.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Validate the review and update one bot comment
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}/..
+        GH_TOKEN: ${{ github.token }}
+        CAD_CI_REPOSITORY: ${{ inputs.repository }}
+        CAD_CI_WORKFLOW: ${{ inputs.workflow }}
+        CAD_CI_TITLE: ${{ inputs.title }}
+        CAD_CI_PRIVATE: ${{ inputs.private }}
+        CAD_DIFF_ATTACHMENT_TOKEN: ${{ inputs.token }}
+      run: python3 -m cad_ci publish

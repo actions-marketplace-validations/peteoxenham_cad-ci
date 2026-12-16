@@ -1,0 +1,34 @@
+# Maintaining cad-ci
+
+This repository compares committed CAD bundles and publishes a pull-request comment. It is stdlib Python plus one Node renderer. Do not add OpenCASCADE, FreeCAD, SolidCraft, or another package. Do not commit a real assembly. Tests use the synthetic solids in `tests/`.
+
+## Boundaries
+
+- Body identity is the mesh name. Do not pair solids by shape.
+- `review.json` version 1 is the bundle contract. Reject an unknown manifest version in the publisher.
+- The pull-request job may write `comment.md`. The publisher ignores it and builds the comment from `manifest.json` with `cad_ci.comment.comment`.
+- A title, URL, color, or path inside the artifact is not trusted. Image names come from `image_names`. Attachment URLs must match the GitHub asset pattern.
+- `exchanges.reconciled` must be true and `worst_bbox_mm` must be at most 0.05 when the field is present. Do not drop that check. Omitting `exchanges` means a mesh-only review, which the producer must document.
+- The mesh box may differ from the report box by at most 0.33 mm. That is an export tolerance, not a fit tolerance.
+- The 0.001 mm depth threshold is display noise. Do not describe it as a measured clearance.
+- The color legend stays at the end of the comment, after the interface list and before the fabrication line.
+- Cylinder walls stay gray only when both feature lists and both meshes agree. Caps, bevels, moves, cuts, and incomplete walls use the depth test.
+
+## Pull requests and secrets
+
+The comparison action has `contents: read` and no secrets. The publish action runs from `workflow_run` on the default branch. A pull request must not receive `CAD_DIFF_ATTACHMENT_TOKEN`. Private geometry is uploaded only after an anonymous GET of a synthetic PNG returns 404. Any other status keeps the pictures in the artifact.
+
+`CAD_CI_REPOSITORY` must equal `GITHUB_REPOSITORY`. `CAD_CI_WORKFLOW` is the comparison workflow path. `CAD_CI_TITLE` is the heading. `CAD_CI_PRIVATE` defaults to true.
+
+## Changing the comment or the picture
+
+Update `tests/test_review.py` with the behavior, including a refusal case. Run:
+
+```sh
+node --check cad_ci/surface.cjs
+python3 -m unittest discover -s tests -v
+```
+
+Consumers pin a commit. A change here does not reach them until they bump the pin. Say that in the pull request.
+
+Do not make a green review a fabrication release. The closing line stays.
