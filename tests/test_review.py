@@ -15,7 +15,7 @@ from zipfile import ZipFile
 from cad_ci import review as diff, surface
 from cad_ci import publish as publisher
 from cad_ci.checks import Invalid
-from cad_ci.comment import MARK, comment, frames
+from cad_ci.comment import MARK, PREVIOUS, comment, frames
 
 BASE, HEAD = "a"*40, "b"*40
 ASSET = "https://github.com/user-attachments/assets/01234567-89ab-cdef-0123-456789abcdef"
@@ -397,7 +397,7 @@ class TrustBoundary(unittest.TestCase):
             self.assertEqual(publisher.attach(7,files)[0],{})
             http.assert_not_called()
         for status in (200,302,401,429,500,404):
-            with self.subTest(status=status),patch.dict(os.environ,CAD_DIFF_ATTACHMENT_TOKEN="fixture"), \
+            with self.subTest(status=status),patch.dict(os.environ,CAD_CI_ATTACHMENT_TOKEN="fixture"), \
                     patch.object(publisher,"request") as http:
                 ok = (201,None,json.dumps({"url":ASSET}))
                 http.side_effect=[ok,(status,None,b""),ok]
@@ -445,6 +445,10 @@ class TrustBoundary(unittest.TestCase):
         with patch.object(publisher,"api",side_effect=[[user],{}]) as api:
             publisher.post(3,"first")
             api.assert_called_with("/issues/3/comments","POST",{"body":"first"})
+        earlier=dict(ours,body=PREVIOUS+"\nold")
+        with patch.object(publisher,"api",side_effect=[[earlier],{}]) as api:
+            publisher.post(3,"update")
+            api.assert_called_with("/issues/comments/71","PATCH",{"body":"update"})
 
     def test_pipeline_posts_text_with_run_link_if_secret_missing(self):
         with patch.dict(os.environ,{},clear=True),patch.object(publisher,"current",return_value=True), \

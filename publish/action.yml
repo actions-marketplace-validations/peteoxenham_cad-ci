@@ -31,5 +31,5 @@ runs:
         CAD_CI_WORKFLOW: ${{ inputs.workflow }}
         CAD_CI_TITLE: ${{ inputs.title }}
         CAD_CI_PRIVATE: ${{ inputs.private }}
-        CAD_DIFF_ATTACHMENT_TOKEN: ${{ inputs.token }}
+        CAD_CI_ATTACHMENT_TOKEN: ${{ inputs.token }}
       run: python3 -m cad_ci publish

@@ -12,7 +12,7 @@ from zipfile import ZipFile
 import zlib
 
 from .checks import Invalid, TITLE as TITLE_PATTERN, code, parse, read, require
-from .comment import ASSET, MARK, comment, image_names, revision
+from .comment import ASSET, MARK, PREVIOUS, comment, image_names, revision
 
 # Defaults are for tests. The publisher process overrides them from the environment.
 REPO = "example/parts"
@@ -24,7 +24,7 @@ PNG = b"\x89PNG\r\n\x1a\n"
 
 
 def number(value, field):
-    # GitHub bigint IDs already exceed the quantity limit used in the workshop ledger.
+    # GitHub IDs can exceed 2^53. Keep them as integers below 2^63.
     require(type(value) is int and 0 < value < 2**63, "invalid "+field)
     return value
 
@@ -139,7 +139,7 @@ def upload(repo_id, name, raw):
     # Same binary POST as github.com/cli/cli internal/attachments/client.go.
     query = urlencode({"name":name, "content_type":"image/png", "repository_id":repo_id})
     status,_,result = request("uploads.github.com","/user-attachments/assets?"+query,method="POST",
-                              token=os.environ["CAD_DIFF_ATTACHMENT_TOKEN"],data=raw,
+                              token=os.environ["CAD_CI_ATTACHMENT_TOKEN"],data=raw,
                               media="application/octet-stream")
     require(status in (200,201), f"GitHub attachment endpoint returned HTTP {status}")
     url = parse(result)["url"]
@@ -150,7 +150,7 @@ def upload(repo_id, name, raw):
 def attach(repo_id, files):
     if not files:
         return {}, None
-    if not os.environ.get("CAD_DIFF_ATTACHMENT_TOKEN"):
+    if not os.environ.get("CAD_CI_ATTACHMENT_TOKEN"):
         return {}, "Attachments are disabled. Download the pictures from the review run."
     if REQUIRE_PRIVATE:
         test = upload(repo_id,"access-test.png",probe())
@@ -200,7 +200,7 @@ def post(pr, text):
         rows = api(f"{endpoint}?per_page=100&page={page}")
         for row in rows:
             if (row["user"]["login"]=="github-actions[bot]" and row["user"]["type"]=="Bot"
-                    and row["body"].startswith(MARK+"\n")):
+                    and row["body"].startswith((MARK+"\n", PREVIOUS+"\n"))):
                 cid = number(row["id"],"comment")
                 return api(f"/issues/comments/{cid}", "PATCH", {"body":text})
         if len(rows)<100:

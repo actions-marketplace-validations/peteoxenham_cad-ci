@@ -3,7 +3,9 @@ import re
 
 from .checks import CODE, ID, TITLE, array, code, require, scalar, unique
 
-MARK = "<!-- cad-diff -->"
+MARK = "<!-- cad-ci -->"
+# The first reviews used this marker. An update still finds that comment and replaces it.
+PREVIOUS = "<!-- cad-diff -->"
 MAX_PAIRS = 3
 INPUTS = {
     "cut-diameter":"Cut diameter", "cut-radius":"Cut radius",

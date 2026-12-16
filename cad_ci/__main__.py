@@ -13,7 +13,7 @@ def main(argv=None):
     compare.add_argument("base", type=Path)
     compare.add_argument("head", type=Path)
     compare.add_argument("output", type=Path)
-    compare.add_argument("--cli", help="draw whole bodies with a local SolidCraft CLI instead of the GLB")
+    compare.add_argument("--cli", help="path of a local SolidCraft executable; screenshot the saved native documents instead of drawing the GLB")
     compare.add_argument("--base-commit")
     compare.add_argument("--head-commit")
     compare.add_argument("--title", default="CAD")

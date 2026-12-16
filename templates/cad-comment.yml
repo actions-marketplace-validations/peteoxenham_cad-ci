@@ -17,7 +17,7 @@ jobs:
       github.ref == 'refs/heads/main' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.id == github.event.repository.id
-    environment: cad-diff
+    environment: cad-ci
     permissions:
       contents: read
       actions: read
@@ -31,4 +31,4 @@ jobs:
           workflow: .github/workflows/cad-review.yml
           title: CAD
           private: "true"
-          token: ${{ secrets.CAD_DIFF_ATTACHMENT_TOKEN }}
+          token: ${{ secrets.CAD_CI_ATTACHMENT_TOKEN }}

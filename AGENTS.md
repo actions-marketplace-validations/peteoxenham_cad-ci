@@ -8,15 +8,17 @@ This repository compares committed CAD bundles and publishes a pull-request comm
 - `review.json` version 1 is the bundle contract. Reject an unknown manifest version in the publisher.
 - The pull-request job may write `comment.md`. The publisher ignores it and builds the comment from `manifest.json` with `cad_ci.comment.comment`.
 - A title, URL, color, or path inside the artifact is not trusted. Image names come from `image_names`. Attachment URLs must match the GitHub asset pattern.
-- `exchanges.reconciled` must be true and `worst_bbox_mm` must be at most 0.05 when the field is present. Do not drop that check. Omitting `exchanges` means a mesh-only review, which the producer must document.
-- The mesh box may differ from the report box by at most 0.33 mm. That is an export tolerance, not a fit tolerance.
+- Every review reconciles the GLB to `review.json` in `mesh_check`. The mesh box may differ from the report box by at most 0.33 mm. That is an export tolerance, not a fit tolerance.
+- `exchanges` is a kernel reopen of exact files. Do not open STEP or a native document in this repository. `reconciled` must be true and `worst_bbox_mm` must be at most 0.05 when the field is present. Do not drop that check. Omitting `exchanges` means a mesh-only review, which the producer must document.
 - The 0.001 mm depth threshold is display noise. Do not describe it as a measured clearance.
 - The color legend stays at the end of the comment, after the interface list and before the fabrication line.
 - Cylinder walls stay gray only when both feature lists and both meshes agree. Caps, bevels, moves, cuts, and incomplete walls use the depth test.
 
 ## Pull requests and secrets
 
-The comparison action has `contents: read` and no secrets. The publish action runs from `workflow_run` on the default branch. A pull request must not receive `CAD_DIFF_ATTACHMENT_TOKEN`. Private geometry is uploaded only after an anonymous GET of a synthetic PNG returns 404. Any other status keeps the pictures in the artifact.
+The comparison action has `contents: read` and no secrets. The publish action runs from `workflow_run` on the default branch. A pull request must not receive `CAD_CI_ATTACHMENT_TOKEN`. Private geometry is uploaded only after an anonymous GET of a synthetic PNG returns 404. Any other status keeps the pictures in the artifact.
+
+New comments start with `<!-- cad-ci -->`. Also update a bot comment that still starts with `<!-- cad-diff -->`, and write the new marker over it.
 
 `CAD_CI_REPOSITORY` must equal `GITHUB_REPOSITORY`. `CAD_CI_WORKFLOW` is the comparison workflow path. `CAD_CI_TITLE` is the heading. `CAD_CI_PRIVATE` defaults to true.
 

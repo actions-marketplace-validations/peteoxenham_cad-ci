@@ -33,8 +33,8 @@ A bundle is one directory. Body identity is the mesh name. A rename is one added
 
 ## Exact files and the GLB
 
-The GLB is a faceted view. It is not required to be the same surface as a STEP file. Each mesh box must lie within 0.33 mm of the box in `review.json`, and the mesh names must be the solid names.
+This package reconciles the GLB with `review.json` on every review. Each mesh box must lie within 0.33 mm of the reported box, and the mesh names must be the solid names. The GLB is the view that is drawn. It is a faceted mesh, so a small surface change can appear or disappear with the triangulation.
 
-When the producer also commits an exact model, set `exchanges`. `reconciled` must be true and `worst_bbox_mm` must be from 0 through 0.05. A false or missing agreement is refused before a picture is drawn. Omit `exchanges` only for a mesh-only review, and say that in the producer docs. A mesh-only review does not prove that a STEP or native file matches the picture.
+`exchanges` records a separate kernel reopen of exact files such as STEP and a native document. This package does not open those files. When the block is present, `reconciled` must be true and `worst_bbox_mm` must be from 0 through 0.05. A false or missing agreement is refused before a picture is drawn. Omit `exchanges` only for a mesh review. A mesh review makes no claim that a STEP file matches the picture.
 
 The GLB scene is one root and one child node per solid. The root scale is `0.001` on each axis and its rotation is Z-up millimetres into glTF. Child nodes have a name and a mesh, and no extra transform.
