@@ -1,6 +1,10 @@
 # Maintaining cad-ci
 
+If you are adding reviews to another repository, follow [Add it to a repository](README.md#add-it-to-a-repository). Pin a release commit. Do not copy this package into that repository, and do not ask the owner to paste an access token into the chat.
+
 This repository compares committed CAD bundles and publishes a pull-request comment. It is stdlib Python plus one Node renderer. Do not add OpenCASCADE, FreeCAD, SolidCraft, or another package. Do not commit a real assembly. Tests use the synthetic solids in `tests/`.
+
+The publisher accepts the repository's default branch. It does not require that branch to be named `main`. A pull request from another repository is refused. The comparison action also refuses a head commit from another repository.
 
 ## Boundaries
 
@@ -31,6 +35,6 @@ node --check cad_ci/surface.cjs
 python3 -m unittest discover -s tests -v
 ```
 
-Consumers pin a commit. A change here does not reach them until they bump the pin. Say that in the pull request.
+Consumers pin a release commit. A change here does not reach them until they bump the pin. Say that in the pull request and in the GitHub release. Do not move a tag that has been released.
 
 Do not make a green review a fabrication release. The closing line stays.

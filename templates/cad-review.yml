@@ -1,4 +1,6 @@
-# Copy to .github/workflows/cad-review.yml and set path to the bundle directory.
+# Copy to .github/workflows/cad-review.yml.
+# Replace PIN with a release commit. Set path to the bundle directory.
+# Keep the workflow name. The comment workflow listens for it.
 name: CAD comparison
 
 on:

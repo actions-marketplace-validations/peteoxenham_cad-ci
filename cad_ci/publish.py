@@ -1,4 +1,4 @@
-"""Publish one review from private main. Never check out a PR, extract its ZIP or post its Markdown."""
+"""Publish one review from the default branch. Never check out a PR, extract its ZIP or post its Markdown."""
 import hashlib
 from http.client import HTTPSConnection
 import io
@@ -161,11 +161,19 @@ def attach(repo_id, files):
     return {name:upload(repo_id,"review-"+name,raw) for name,raw in files.items()}, None
 
 
+def branch_name(value):
+    parts = value.split("/") if type(value) is str else []
+    require(parts and 1 <= len(value) <= 250 and all(
+            part and part not in (".", "..") and not part.startswith("-") for part in parts)
+            and all(c.isascii() and c not in " \t~^:?*[\\\x7f" for c in value), "invalid default branch")
+    return value
+
+
 def source(event):
     repo,run = event["repository"],event["workflow_run"]
     rid = number(repo["id"], "repository")
+    base = branch_name(repo.get("default_branch"))
     require((repo["private"] is True or not REQUIRE_PRIVATE) and repo["full_name"]==REPO
-            and repo["default_branch"]=="main"
             and run["event"]=="pull_request" and run["path"]==WORKFLOW and run["repository"]["id"]==rid
             and run["head_repository"]["id"]==rid and run["conclusion"] in ("success","failure","timed_out"),
             "wrong trigger")
@@ -175,19 +183,20 @@ def source(event):
         sha = revision(run["head_sha"])
         candidates = [p for p in api(f"/commits/{sha}/pulls?per_page=100") if
                       p["state"]=="open" and p["head"]["sha"]==sha and p["head"]["ref"]==run["head_branch"]
-                      and p["head"]["repo"] and p["head"]["repo"]["id"]==rid and p["base"]["ref"]=="main"]
+                      and p["head"]["repo"] and p["head"]["repo"]["id"]==rid and p["base"]["ref"]==base]
         if not candidates:
             return None
     require(len(candidates)==1, "ambiguous pull request")
     pr = candidates[0]
-    require(pr["base"]["ref"]=="main" and pr["base"]["repo"]["id"]==rid==pr["head"]["repo"]["id"]
+    require(pr["base"]["ref"]==base and pr["base"]["repo"]["id"]==rid==pr["head"]["repo"]["id"]
             and pr["head"]["sha"]==run["head_sha"], "wrong target")
     return number(pr["number"],"pull request"), revision(pr["base"]["sha"]), revision(run["head_sha"])
 
 
 def current(pr, head):
     info = api(f"/pulls/{pr}")
-    return (info["state"]=="open" and info["base"]["ref"]=="main" and info["head"]["sha"]==head
+    base = branch_name(info["base"]["repo"].get("default_branch"))
+    return (info["state"]=="open" and info["base"]["ref"]==base and info["head"]["sha"]==head
             and info["base"]["repo"]["full_name"]==REPO==info["head"]["repo"]["full_name"]
             and (info["base"]["repo"]["private"] is True or not REQUIRE_PRIVATE))
 
@@ -250,9 +259,11 @@ def configure():
 
 def main():
     configure()
-    require(os.environ["GITHUB_EVENT_NAME"]=="workflow_run" and os.environ["GITHUB_REF"]=="refs/heads/main"
-            and os.environ["GITHUB_REPOSITORY"]==REPO, "not a main workflow_run")
-    publish(read(Path(os.environ["GITHUB_EVENT_PATH"])))
+    event = read(Path(os.environ["GITHUB_EVENT_PATH"]))
+    branch = branch_name(event["repository"].get("default_branch"))
+    require(os.environ["GITHUB_EVENT_NAME"]=="workflow_run" and os.environ["GITHUB_REF"]=="refs/heads/"+branch
+            and os.environ["GITHUB_REPOSITORY"]==REPO, "not a default-branch workflow_run")
+    publish(event)
 
 
 if __name__ == "__main__":

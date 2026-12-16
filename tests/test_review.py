@@ -412,6 +412,29 @@ class TrustBoundary(unittest.TestCase):
                 self.assertNotIn("token",http.call_args_list[1].kwargs)
                 self.assertEqual(http.call_args_list[1].args[0],"github.com")
 
+    def test_review_targets_whatever_the_repository_calls_its_default_branch(self):
+        event = trigger()
+        event["repository"]["default_branch"] = "develop"
+        with self.assertRaises(Invalid):
+            publisher.source(event)
+        event["workflow_run"]["pull_requests"][0]["base"]["ref"] = "develop"
+        self.assertEqual(publisher.source(event),(3,BASE,HEAD))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"event.json"
+            path.write_text(json.dumps(event))
+            env = dict(GITHUB_EVENT_NAME="workflow_run", GITHUB_REF="refs/heads/develop",
+                       GITHUB_REPOSITORY=publisher.REPO, GITHUB_EVENT_PATH=str(path),
+                       CAD_CI_REPOSITORY=publisher.REPO, CAD_CI_TITLE="CAD", CAD_CI_PRIVATE="true",
+                       CAD_CI_WORKFLOW=publisher.WORKFLOW)
+            with patch.dict(os.environ, env, clear=True), patch.object(publisher, "publish") as go:
+                publisher.main()
+                go.assert_called_once()
+            env["GITHUB_REF"] = "refs/heads/main"
+            with patch.dict(os.environ, env, clear=True), patch.object(publisher, "publish") as go:
+                with self.assertRaisesRegex(Invalid, "default-branch"):
+                    publisher.main()
+                go.assert_not_called()
+
     def test_fork_other_workflow_or_stale_head_cannot_target_comment(self):
         self.assertEqual(publisher.source(trigger()),(3,BASE,HEAD))
         for change in (dict(event="push"),dict(path=".github/workflows/other.yml"),

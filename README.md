@@ -12,15 +12,38 @@ Compare two revisions of a named CAD assembly and post the result on a pull requ
 
 The depth match is 0.001 mm along the view. It hides rendering noise. Faceting can still add or hide a small change. A gray cylinder wall is used only when both revisions describe the same simple cylinder and both meshes pass the wall test. A picture is not a measured fit.
 
-## Use the action
+## Add it to a repository
 
-The bundle format is [schema/bundle.md](schema/bundle.md). Copy [templates/cad-review.yml](templates/cad-review.yml) and [templates/cad-comment.yml](templates/cad-comment.yml). Pin both `uses` lines to the same commit. Set the bundle path.
+An agent wiring this into another repository should follow these steps and [schema/bundle.md](schema/bundle.md). Do not copy this Python into that repository. Pin the actions.
 
-The comparison job is read-only. The comment job runs from the default branch after that job finishes. It rebuilds the comment from the manifest. It does not post Markdown written by the pull request.
+1. Commit one bundle directory, with `model.glb` and `review.json`, on the default branch. This repository does not turn a STEP file or a native CAD file into that bundle. The pull request and the default branch both need the directory. A pull request that introduces the directory has no base revision to compare, so land the bundle first and review later changes.
+2. Copy [templates/cad-review.yml](templates/cad-review.yml) and [templates/cad-comment.yml](templates/cad-comment.yml) into `.github/workflows/`. Keep the comparison workflow's name, `CAD comparison`. In both files replace `PIN` with one release commit:
 
-Private repositories need a user token to put pictures in the comment. The Actions token cannot upload those attachments. Store `CAD_CI_ATTACHMENT_TOKEN` on an environment that only the default branch can enter, and pass it only to the comment job. The template names that environment `cad-ci`. The job uploads a blank image first and continues with real geometry only after an anonymous request gets HTTP 404. A public repository should set `private: "false"` because its images are public and the 404 check would fail.
+   ```sh
+   gh release view --repo peteoxenham/cad-ci --json tagName,targetCommitish
+   ```
 
-Leave the token empty to post the text and a link to the review files.
+   Use that commit in both `uses` lines. A moving tag such as `@v1` is not a pin. Replace the bundle path, `OWNER/NAME`, and the comment title.
+3. Merge those workflows to the default branch. The comment job reads the workflow file that is already on that branch, so the pull request that adds the workflows does not comment on itself. The next same-repository pull request into the default branch does. A fork is ignored.
+4. For pictures, create the environment named in the comment workflow. The template uses `cad-ci` and allows only the default branch. Store a fine-grained personal access token as the environment secret `CAD_CI_ATTACHMENT_TOKEN`. Give that token Contents read and write on this one repository. The owner stores the token. An agent does not read it or put it on the pull-request job. The Actions token cannot upload the pictures. Leave the secret unset to post the text and a link to the review files.
+
+   ```sh
+   gh api --method PUT repos/OWNER/NAME/environments/cad-ci --input - <<'EOF'
+   {"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
+   EOF
+   gh api --method POST repos/OWNER/NAME/environments/cad-ci/deployment-branch-policies \
+     --input - <<'EOF'
+   {"name":"DEFAULT_BRANCH","type":"branch"}
+   EOF
+   gh api --method PUT repos/OWNER/NAME/environments/cad-ci --input - <<'EOF'
+   {"can_admins_bypass":false}
+   EOF
+   gh secret set CAD_CI_ATTACHMENT_TOKEN --env cad-ci --repo OWNER/NAME
+   ```
+
+   A private repository keeps `private: "true"`. The job uploads a blank image and continues with the real pictures only after an anonymous request returns HTTP 404. A public repository sets `private: "false"` because its pictures are public and that check would fail. It still needs the token for inline images.
+
+The comparison job is read-only. The comment job rebuilds the comment from the manifest. It does not post Markdown written by the pull request. Releases name the commits that are safe to pin. `main` requires the `Synthetic reviews` check.
 
 ## What the tool checks
 

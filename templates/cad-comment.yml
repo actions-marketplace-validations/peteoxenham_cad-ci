@@ -1,6 +1,8 @@
 # Copy to .github/workflows/cad-comment.yml.
-# Pin the same commit as the comparison workflow.
+# Replace PIN with the same release commit as the comparison workflow.
+# This file does nothing until it is on the default branch.
 # Put a user token only in an environment that the default branch can enter.
+# A public repository sets private to "false".
 name: CAD review comment
 
 on:
@@ -14,7 +16,7 @@ jobs:
   publish:
     name: Publish comparison
     if: >-
-      github.ref == 'refs/heads/main' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.id == github.event.repository.id
     environment: cad-ci

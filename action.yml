@@ -38,9 +38,12 @@ runs:
         CAD_TITLE: ${{ inputs.title }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        THIS_REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
         test -n "$BASE_SHA"
+        test "$HEAD_REPO" = "$THIS_REPO"
         python3 -m cad_ci compare \
           "$GITHUB_WORKSPACE/cad-ci-base/$CAD_PATH" \
           "$GITHUB_WORKSPACE/cad-ci-head/$CAD_PATH" \
