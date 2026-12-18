@@ -88,6 +88,26 @@ def trigger():
 
 
 class Comparison(unittest.TestCase):
+    def test_api_reads_literal_features_and_reports_renames(self):
+        from cad_ci import api
+        pin = {"command": "solid.cylinder", "params": {
+            "name": "pin", "body_name": "pin", "operation": "new", "diameter": 8,
+            "base": [0, 0, 0], "axis": [0, 0, 1], "height": "height"}}
+        self.assertEqual(api.inputs([pin]), {("pin", "pin", "cylinder-diameter"): 8})
+        self.assertEqual(api.cylinder_walls([pin]), {"pin": (2, 0, 0, 4)})
+        old, new = model(), model()
+        new["solids"]["cover"] = new["solids"].pop("cap")
+        new["owners"]["cover"] = new["owners"].pop("cap")
+        new["gaps"] = {("base", "cover"): 2}
+        new["glb"] = glb({k: v["bounds"] for k, v in new["solids"].items()})
+        delta = api.compare(old, new)["diff"]
+        self.assertEqual(delta["added"], ["cover"])
+        self.assertEqual(delta["removed"], ["cap"])
+        self.assertEqual(api.diff(old, new)["removed"], ["cap"])
+        new["exchanges"] = {"reconciled": False, "worst_bbox_mm": 0}
+        with self.assertRaisesRegex(api.Invalid, "not reconciled"):
+            api.compare(old, new)
+
     def test_only_simple_literal_cylinders_can_supply_a_wall(self):
         p = dict(name="pin",body_name="pin",base=[2,"-tip",4],axis=[0,1,0],
                  operation="new",radius=3,height="tip + reach")
@@ -480,9 +500,23 @@ class TrustBoundary(unittest.TestCase):
             self.assertEqual(post.call_count,1)
             message = post.call_args.args[1]
             self.assertIn("/actions/runs/49558342317",message)
-            self.assertIn("Attachments are disabled",message)
+            self.assertIn("CAD_CI_ATTACHMENT_TOKEN",message)
+            self.assertIn("environment",message)
+            self.assertNotIn("Attachments are disabled",message)
             self.assertNotIn("![",message)
             self.assertIn("bores",message)
+
+    def test_failed_upload_names_the_token(self):
+        with patch.dict(os.environ,CAD_CI_ATTACHMENT_TOKEN="fixture"), \
+                patch.object(publisher,"current",return_value=True), \
+                patch.object(publisher,"download",return_value=bundle()), \
+                patch.object(publisher,"attach",side_effect=Invalid("anonymous image privacy was not established")), \
+                patch.object(publisher,"post") as post:
+            with self.assertRaises(SystemExit):
+                publisher.publish(trigger())
+            message = post.call_args.args[1]
+            self.assertIn("CAD_CI_ATTACHMENT_TOKEN",message)
+            self.assertNotIn("![",message)
 
     def test_unreconciled_exact_files_are_refused_before_a_picture(self):
         old, new = model(), model()

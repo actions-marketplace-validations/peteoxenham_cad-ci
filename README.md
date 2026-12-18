@@ -14,6 +14,16 @@ The depth match is 0.001 mm along the view. It hides rendering noise. Faceting c
 
 ![A pull-request comment comparing a wheel assembly and a brake caliper. Coral is the former revision and teal is the revised one.](docs/comment.png)
 
+## Review parallel edits before export
+
+Use [three source snapshots](schema/impact.md) from the common ancestor, the current target and a proposed branch to find shared edits, affected interfaces and missing endpoints. This advisory command needs only the source records.
+
+```sh
+python3 -m cad_ci impact ancestor.json base.json head.json
+```
+
+Producers can also import the [Python API](schema/impact.md#python-api) for feature inputs, comparison and rendering. The existing two-revision actions and bundle format stay unchanged.
+
 ## Add it to a repository
 
 An agent wiring this into another repository should follow these steps and [schema/bundle.md](schema/bundle.md). Do not copy this Python into that repository. Pin the actions. GitHub Marketplace lists the root comparison action. The comment publisher is `peteoxenham/cad-ci/publish` and is not a separate listing.
@@ -27,7 +37,7 @@ An agent wiring this into another repository should follow these steps and [sche
 
    Use that commit in both `uses` lines. A moving tag such as `@v1` is not a pin. Replace the bundle path, `OWNER/NAME`, and the comment title.
 3. Merge those workflows to the default branch. The comment job reads the workflow file that is already on that branch, so the pull request that adds the workflows does not comment on itself. The next same-repository pull request into the default branch does. A fork is ignored.
-4. For pictures, create the environment named in the comment workflow. The template uses `cad-ci` and allows only the default branch. Store a fine-grained personal access token as the environment secret `CAD_CI_ATTACHMENT_TOKEN`. Give that token Contents read and write on this one repository. The owner stores the token. An agent does not read it or put it on the pull-request job. The Actions token cannot upload the pictures. Leave the secret unset to post the text and a link to the review files.
+4. For pictures, create the environment named in the comment workflow. The template uses `cad-ci` and allows only the default branch. Store a fine-grained personal access token as the environment secret `CAD_CI_ATTACHMENT_TOKEN`. Give that token Contents read and write on this one repository. The owner stores the token. An agent does not read it or put it on the pull-request job. The Actions token cannot upload the pictures. If that secret is missing, the comment still posts the text, names `CAD_CI_ATTACHMENT_TOKEN`, and links the review run.
 
    ```sh
    gh api --method PUT repos/OWNER/NAME/environments/cad-ci --input - <<'EOF'
